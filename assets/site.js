@@ -89,7 +89,7 @@ function trackBookingEnquiryClick(event) {
   const href = anchor.getAttribute('href') || '';
   const params = {
     booking_property: 'koola_palms_apartment_101',
-    interaction_location: anchor.closest('#book') ? 'booking' : 'contact',
+    interaction_location: anchor.closest('#book, #availability') ? 'booking' : 'contact',
     transport_type: 'beacon'
   };
   let name;

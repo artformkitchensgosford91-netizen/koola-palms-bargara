@@ -29,3 +29,18 @@ Upload the whole folder to any static host or your website server. `index.html` 
 
 ## Walkthrough video
 The Apartment 101 walkthrough is embedded from the supplied Dropbox share link using Dropbox raw streaming.
+
+## Search landing pages and error handling
+
+Netlify runs `node scripts/optimise-meta.js` (`npm run build` invokes the same
+script). The root `404.html` is the custom error page;
+missing URLs retain their HTTP 404 status and requested address. Its Analytics
+tag is generated from the same `content/site.json` setting as the homepage.
+Keep its links and assets root-relative so they also work on missing nested URLs.
+
+`content/page-modified.json` records the last significant content change for each
+public page. Update only the affected page's date after changing its main
+content, structured data or meaningful links. Do not change dates for routine
+deployments, tracking fixes or cache-version updates. Dates must be real calendar
+dates in `YYYY-MM-DD` format. Missing or invalid date values are omitted from the
+sitemap. The 404 page is intentionally excluded from the sitemap.

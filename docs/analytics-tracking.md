@@ -22,8 +22,16 @@ is not cancelled or delayed. CMS link updates remain supported by delegation.
 
 Netlify runs `node scripts/optimise-meta.js`. The script injects the GA4 tag from
 `content/site.json` (currently `G-KWZ9BC90E0`) into the analytics marker in
-`index.html`. Do not add a second hard-coded tag. The versioned `site.js` URL
+`index.html` and `404.html`. Do not add a second hard-coded tag. The versioned `site.js` URL
 refreshes the formerly hour-cached script when this change deploys.
+
+Both booking sections (`#book` on the homepage and `#availability` on the
+apartment page) use `interaction_location=booking`. The custom 404 page uses one
+ordinary GA4 configuration with no manual pageview or `page_location` override.
+Netlify preserves the missing requested URL, allowing GA4 to associate that URL
+with the page title `Page not found | Koola Palms Bargara`. This only improves
+future collection; historical visits to the old untagged error page cannot be
+reconstructed from GA4.
 
 Report the two booking events as **booking interest** and the two contact events
 as **contact intent / potential enquiries**. Neither proves a completed enquiry,
@@ -49,9 +57,10 @@ only if they are needed in reports.
 ## Verification
 
 Run `node scripts/test-tracking.js`. This dependency-free handler/build regression
-test covers all six actual homepage booking/contact anchors, nested click
-targets, middle-click, unrelated links, cancelled events, absent analytics,
-single GA4 configuration after repeated builds, and unchanged page body.
+test covers the actual homepage and apartment booking/contact anchors, nested
+click targets, middle-click, unrelated links, cancelled events, absent analytics,
+single GA4 configuration on the homepage and 404 page after repeated builds,
+unchanged page body, and stable sitemap dates with invalid dates omitted.
 It does not establish Google collection or GA4 reporting receipt.
 
 After deployment, check the published page loads the versioned script and one

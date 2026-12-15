@@ -4,6 +4,8 @@ const path = require("path");
 const root = process.cwd();
 const indexPath = path.join(root, "index.html");
 const contentPath = path.join(root, "content", "site.json");
+const pageModifiedPath = path.join(root, "content", "page-modified.json");
+const errorPagePath = path.join(root, "404.html");
 
 function esc(value) {
   return String(value ?? "")
@@ -20,7 +22,20 @@ function absUrl(value, base) {
 }
 
 const data = JSON.parse(fs.readFileSync(contentPath, "utf8"));
+const pageModified = fs.existsSync(pageModifiedPath)
+  ? JSON.parse(fs.readFileSync(pageModifiedPath, "utf8"))
+  : {};
 let html = fs.readFileSync(indexPath, "utf8");
+
+// These dates describe significant page edits, never the deployment date.
+// Omit lastmod when a page has no reliable, valid calendar date.
+function lastmodLine(pagePath) {
+  const value = pageModified[pagePath];
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(value + "T00:00:00Z");
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) return null;
+  return "    <lastmod>" + value + "</lastmod>";
+}
 
 const seo = data.seo || {};
 const analytics = data.analytics || {};
@@ -159,6 +174,15 @@ if (/^G-[A-Z0-9]+$/i.test(ga4)) {
 analyticsBlock += "<!-- ANALYTICS:END -->";
 html = html.replace(/<!-- ANALYTICS:START -->[\s\S]*?<!-- ANALYTICS:END -->/, analyticsBlock);
 
+// Netlify keeps the requested URL when serving 404.html, so GA4's default
+// pageview records that missing URL rather than an artificial /404.html path.
+if (fs.existsSync(errorPagePath)) {
+  const errorHtml = fs.readFileSync(errorPagePath, "utf8");
+  fs.writeFileSync(errorPagePath, errorHtml.replace(
+    /<!-- ANALYTICS:START -->[\s\S]*?<!-- ANALYTICS:END -->/, analyticsBlock
+  ));
+}
+
 // Preconnect to the video host without touching the page layout.
 if (!html.includes('href="https://www.dropbox.com"')) {
   html = html.replace("</head>", '  <link rel="preconnect" href="https://www.dropbox.com" crossorigin />\n  <link rel="dns-prefetch" href="//www.dropbox.com" />\n</head>');
@@ -166,7 +190,6 @@ if (!html.includes('href="https://www.dropbox.com"')) {
 
 fs.writeFileSync(indexPath, html);
 
-const today = new Date().toISOString().slice(0, 10);
 fs.writeFileSync(path.join(root, "robots.txt"), [
   "User-agent: *",
   "Allow: /",
@@ -184,18 +207,18 @@ fs.writeFileSync(path.join(root, "sitemap.xml"), [
   "      <image:loc>" + esc(socialImage) + "</image:loc>",
   "      <image:title>" + esc(primaryImageAlt) + "</image:title>",
   "    </image:image>",
-  "    <lastmod>" + today + "</lastmod>",
+  lastmodLine("/"),
   "    <changefreq>weekly</changefreq>",
   "    <priority>1.0</priority>",
   "  </url>",
   "  <url>",
   "    <loc>" + esc(canonical + "bargara-holiday-apartment") + "</loc>",
-  "    <lastmod>" + today + "</lastmod>",
+  lastmodLine("/bargara-holiday-apartment"),
   "    <changefreq>monthly</changefreq>",
   "    <priority>0.8</priority>",
   "  </url>",
   "</urlset>",
   ""
-].join("\n"));
+].filter(line => line !== null).join("\n"));
 
 console.log("Koola Palms metadata, schema, analytics hooks, robots.txt and sitemap.xml updated safely.");

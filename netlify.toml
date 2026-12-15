@@ -36,3 +36,10 @@
   to = "/bargara-holiday-apartment"
   status = 301
   force = true
+
+# Keep the homepage's public address consistent with its canonical URL.
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+  force = true
